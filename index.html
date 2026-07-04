@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Iron Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#14161a;
+    --panel:#1d2025;
+    --panel-2:#23262c;
+    --line:#33373f;
+    --text:#eae7e1;
+    --muted:#8b8d93;
+    --accent:#ff6b1a;
+    --accent-dim:#7a3a17;
+    --good:#5fb87a;
+    --steel:#5c7a99;
+    --warn:#e0b23c;
+  }
+  body.light{
+    --bg:#eeece6;
+    --panel:#ffffff;
+    --panel-2:#f7f5f0;
+    --line:#d8d5cc;
+    --text:#1c1d20;
+    --muted:#6b6d72;
+    --accent:#d9540d;
+    --accent-dim:#f0c4a3;
+    --good:#2f8a4f;
+    --steel:#3d5a76;
+    --warn:#a3760c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Oswald',sans-serif; padding-bottom:90px;
+    -webkit-user-select:none; user-select:none;
+  }
+  .num{font-family:'JetBrains Mono',monospace;}
+  header{
+    padding:22px 18px 16px; border-bottom:3px solid var(--accent);
+    background:linear-gradient(180deg,var(--panel),var(--bg));
+    position:sticky; top:0; z-index:5;
+  }
+  header h1{
+    margin:0; font-size:22px; letter-spacing:1px; text-transform:uppercase;
+    font-weight:700;
+  }
+  header .sub{color:var(--muted); font-size:12px; margin-top:4px; letter-spacing:0.5px;}
+  .streak{display:flex; gap:14px; margin-top:12px;}
+  .streak div{
+    flex:1; background:var(--panel); border:1px solid var(--line);
+    border-radius:4px; padding:8px 10px; text-align:center;
+  }
+  .streak .v{font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; color:var(--accent);}
+  .streak .l{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;}
+
+  .viewtabs{display:flex; gap:8px; padding:16px 18px 0;}
+  .viewtab{
+    flex:1; text-align:center; padding:9px 4px; border-radius:4px;
+    background:var(--panel); border:1px solid var(--line);
+    color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:1px;
+    font-weight:600; cursor:pointer;
+  }
+  .viewtab.active{background:var(--accent); color:#14161a; border-color:var(--accent);}
+
+  .daytabs{display:flex; gap:6px; padding:16px 18px 0; flex-wrap:wrap;}
+  .daytab{
+    flex:1; min-width:60px; text-align:center; padding:10px 4px; border-radius:4px 4px 0 0;
+    background:var(--panel); border:1px solid var(--line); border-bottom:none;
+    color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:0.5px;
+    font-weight:600; cursor:pointer;
+  }
+  .daytab.active{background:var(--panel-2); color:var(--accent); border-color:var(--accent-dim);}
+
+  main{padding:0 18px 18px;}
+  .card{
+    background:var(--panel-2); border:1px solid var(--line);
+    border-top:none; border-radius:0 0 6px 6px; padding:16px; margin-bottom:14px;
+  }
+  .banner{
+    margin:16px 18px 0; padding:12px 14px; border-radius:6px; font-size:13px;
+    border:1px solid var(--warn); background:rgba(224,178,60,0.1); color:var(--text);
+  }
+  .banner.pr{border-color:var(--good); background:rgba(95,184,122,0.12);}
+  .banner strong{color:var(--warn);}
+  .banner.pr strong{color:var(--good);}
+
+  .exercise{border-left:3px solid var(--steel); padding-left:12px; margin-bottom:18px;}
+  .exercise:last-child{margin-bottom:0;}
+  .ex-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .ex-name{font-size:16px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;}
+  .ex-target{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); white-space:nowrap;}
+  .best{font-size:11px; color:var(--good); margin-top:2px; font-family:'JetBrains Mono',monospace;}
+  .delta{font-family:'JetBrains Mono',monospace; font-size:11px; margin-left:8px;}
+  .delta.up{color:var(--good);}
+  .delta.down{color:var(--accent);}
+  .delta.flat{color:var(--muted);}
+
+  .row-tools{display:flex; gap:8px; margin-top:8px;}
+  .row-tools button{
+    background:var(--panel); border:1px solid var(--line); color:var(--muted);
+    border-radius:4px; padding:5px 9px; font-size:11px; text-transform:uppercase;
+    letter-spacing:0.5px; cursor:pointer; font-family:'Oswald',sans-serif;
+  }
+  .plate-calc{display:none; margin-top:8px; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:10px;}
+  .plate-calc.show{display:block;}
+  .plate-calc input{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    border-radius:4px; padding:7px; font-family:'JetBrains Mono',monospace; font-size:13px; width:100%;
+  }
+  .plate-result{margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent);}
+
+  .note-field{
+    width:100%; margin-top:8px; background:var(--panel); border:1px solid var(--line);
+    color:var(--text); border-radius:4px; padding:8px; font-family:'Oswald',sans-serif;
+    font-size:12px; resize:vertical; min-height:32px; -webkit-user-select:text; user-select:text;
+  }
+
+  .sets{margin-top:10px; display:flex; flex-direction:column; gap:6px;}
+  .set-row{display:flex; align-items:center; gap:8px;}
+  .set-tag{width:22px; font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:12px;}
+  .set-row input{
+    background:var(--panel); border:1px solid var(--line); color:var(--text);
+    border-radius:4px; padding:8px; font-family:'JetBrains Mono',monospace; font-size:14px;
+    width:100%; -webkit-user-select:text; user-select:text;
+  }
+  .set-row input:focus{outline:none; border-color:var(--accent);}
+  .set-row .x{color:var(--muted); font-size:12px;}
+  .check{
+    width:34px; height:34px; flex-shrink:0; border-radius:4px; border:1px solid var(--line);
+    background:var(--panel); color:var(--muted); display:flex; align-items:center; justify-content:center;
+    font-size:16px; cursor:pointer;
+  }
+  .check.on{background:var(--accent); color:#14161a; border-color:var(--accent);}
+
+  .finish{
+    width:100%; padding:14px; margin-top:6px; border:none; border-radius:6px;
+    background:var(--accent); color:#14161a; font-family:'Oswald',sans-serif;
+    font-weight:700; font-size:15px; text-transform:uppercase; letter-spacing:1px;
+    cursor:pointer;
+  }
+  .finish:active{opacity:0.85;}
+
+  .hist{padding:0 18px;}
+  .hist h2, .sect h2{font-size:14px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:8px;}
+  .hist-row{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .hist-row .d{color:var(--muted); font-family:'JetBrains Mono',monospace;}
+
+  select, .text-input{
+    width:100%; background:var(--panel); border:1px solid var(--line); color:var(--text);
+    padding:10px; border-radius:4px; font-family:'Oswald',sans-serif; font-size:14px;
+    margin-bottom:14px;
+  }
+  .chart-block{margin-bottom:22px; padding:0 18px;}
+  .chart-block h3{font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 8px;}
+  .chart-wrap{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:12px 8px;}
+  .stat-strip{display:flex; gap:10px; margin-bottom:14px; padding:0 18px;}
+  .stat-strip div{flex:1; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:8px 10px; text-align:center;}
+  .stat-strip .v{font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:700; color:var(--accent);}
+  .stat-strip .l{font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;}
+
+  .goal-bar-wrap{padding:0 18px; margin-bottom:22px;}
+  .goal-bar-track{background:var(--panel); border:1px solid var(--line); border-radius:6px; height:20px; overflow:hidden;}
+  .goal-bar-fill{background:var(--accent); height:100%; width:0%; transition:width 0.3s;}
+  .goal-label{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); margin-top:6px;}
+
+  .bw-form{display:flex; gap:8px; padding:0 18px; margin-bottom:14px;}
+  .bw-form input{flex:1; background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:4px; padding:9px; font-family:'JetBrains Mono',monospace;}
+  .bw-form button{background:var(--accent); color:#14161a; border:none; border-radius:4px; padding:9px 14px; font-family:'Oswald',sans-serif; font-weight:700; text-transform:uppercase; font-size:12px; cursor:pointer;}
+
+  .photo-add{margin:0 18px 12px; display:block; width:calc(100% - 36px); background:var(--panel); border:1px dashed var(--line); color:var(--muted); border-radius:6px; padding:14px; text-align:center; font-family:'Oswald',sans-serif; text-transform:uppercase; font-size:12px; letter-spacing:1px; cursor:pointer;}
+  .photo-row{display:flex; gap:8px; overflow-x:auto; padding:0 18px 22px;}
+  .photo-thumb{flex-shrink:0; width:90px; text-align:center;}
+  .photo-thumb img{width:90px; height:110px; object-fit:cover; border-radius:6px; border:1px solid var(--line); cursor:pointer;}
+  .photo-thumb .d{font-size:10px; color:var(--muted); margin-top:4px; font-family:'JetBrains Mono',monospace;}
+
+  .settings-block{padding:0 18px; margin-bottom:22px;}
+  .plan-option{
+    border:1px solid var(--line); background:var(--panel); border-radius:6px; padding:12px;
+    margin-bottom:10px; cursor:pointer;
+  }
+  .plan-option.active{border-color:var(--accent); background:var(--panel-2);}
+  .plan-option .pname{font-weight:700; text-transform:uppercase; font-size:14px;}
+  .plan-option .pdesc{font-size:11px; color:var(--muted); margin-top:3px;}
+  .field-row{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line);}
+  .field-row label{font-size:13px;}
+  .field-row input[type=number]{width:80px; background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:4px; padding:7px; font-family:'JetBrains Mono',monospace; text-align:right;}
+  .toggle{width:46px; height:26px; background:var(--line); border-radius:13px; position:relative; cursor:pointer; flex-shrink:0;}
+  .toggle .knob{position:absolute; width:20px; height:20px; background:var(--text); border-radius:50%; top:3px; left:3px; transition:left 0.2s;}
+  .toggle.on{background:var(--accent);}
+  .toggle.on .knob{left:23px; background:#14161a;}
+
+  .tools{display:flex; gap:10px; padding:18px;}
+  .tools button{flex:1; padding:10px; background:var(--panel); border:1px solid var(--line); color:var(--muted); border-radius:4px; font-family:'Oswald',sans-serif; font-size:12px; text-transform:uppercase; letter-spacing:1px; cursor:pointer;}
+  input[type=file]{display:none;}
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--panel-2); border:1px solid var(--accent); color:var(--text);
+    padding:10px 18px; border-radius:6px; font-size:13px; opacity:0; transition:opacity 0.25s;
+    pointer-events:none; z-index:20; max-width:90vw; text-align:center;
+  }
+  .toast.show{opacity:1;}
+
+  .rest-bar{
+    position:fixed; left:0; right:0; bottom:0; background:var(--panel-2); border-top:2px solid var(--accent);
+    padding:12px 18px; display:none; align-items:center; justify-content:space-between; z-index:15;
+  }
+  .rest-bar.show{display:flex;}
+  .rest-bar .label{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);}
+  .rest-bar .time{font-family:'JetBrains Mono',monospace; font-size:26px; color:var(--accent); font-weight:700;}
+  .rest-bar button{background:var(--panel); border:1px solid var(--line); color:var(--muted); border-radius:4px; padding:8px 12px; font-size:12px; text-transform:uppercase; cursor:pointer;}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14161a">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));}
+</script>
+
+</head>
+<body>
+
+<header>
+  <h1 id="planTitle">Iron Plan</h1>
+  <div class="sub" id="planSub">dumbbells + bench</div>
+  <div class="streak">
+    <div><div class="v num" id="streakVal">0</div><div class="l">Day Streak</div></div>
+    <div><div class="v num" id="totalVal">0</div><div class="l">Sessions Logged</div></div>
+  </div>
+</header>
+
+<div class="viewtabs">
+  <div class="viewtab active" data-view="log">Log</div>
+  <div class="viewtab" data-view="progress">Progress</div>
+  <div class="viewtab" data-view="settings">Settings</div>
+</div>
+
+<div id="logView">
+  <div id="prBanner"></div>
+  <div class="daytabs" id="daytabs"></div>
+  <main><div class="card" id="dayCard"></div></main>
+  <div class="hist">
+    <h2>Recent Sessions</h2>
+    <div id="histList"></div>
+  </div>
+</div>
+
+<div id="progressView" style="display:none;">
+  <div id="deloadBanner"></div>
+  <div class="stat-strip" id="progressStats"></div>
+
+  <div class="goal-bar-wrap">
+    <h3 style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 8px;">Weekly Volume Goal</h3>
+    <div class="goal-bar-track"><div class="goal-bar-fill" id="goalFill"></div></div>
+    <div class="goal-label" id="goalLabel"></div>
+  </div>
+
+  <div class="chart-block">
+    <h3>Total Volume Per Session</h3>
+    <div class="chart-wrap"><canvas id="volumeChart" height="160"></canvas></div>
+  </div>
+
+  <div class="chart-block">
+    <h3>Estimated 1-Rep Max Trend</h3>
+    <select id="exSelect"></select>
+    <div class="chart-wrap"><canvas id="e1rmChart" height="160"></canvas></div>
+  </div>
+
+  <div class="chart-block">
+    <h3>Bodyweight</h3>
+    <div class="bw-form">
+      <input type="number" step="0.1" id="bwInput" placeholder="kg today">
+      <button id="bwAdd">Log</button>
+    </div>
+    <div class="chart-wrap"><canvas id="bwChart" height="160"></canvas></div>
+  </div>
+
+  <div class="chart-block">
+    <h3>Progress Photos</h3>
+    <label class="photo-add" id="photoAddBtn">Add Progress Photo</label>
+    <input type="file" id="photoInput" accept="image/*">
+    <div class="photo-row" id="photoRow"></div>
+  </div>
+</div>
+
+<div id="settingsView" style="display:none;">
+  <div class="settings-block">
+    <h3 style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:16px 0 8px;">Training Plan</h3>
+    <div id="planOptions"></div>
+  </div>
+  <div class="settings-block">
+    <h3 style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 4px;">Preferences</h3>
+    <div class="field-row">
+      <label>Light theme</label>
+      <div class="toggle" id="themeToggle"><div class="knob"></div></div>
+    </div>
+    <div class="field-row">
+      <label>Rest timer, seconds</label>
+      <input type="number" id="restInput" min="10" max="300" step="5">
+    </div>
+    <div class="field-row">
+      <label>Weekly volume goal, kg</label>
+      <input type="number" id="goalInput" min="0" step="100">
+    </div>
+    <div class="field-row">
+      <label>Dumbbell handle weight, kg</label>
+      <input type="number" id="handleInput" min="0" step="0.5">
+    </div>
+  </div>
+  <div class="tools">
+    <button id="exportBtn">Export Backup</button>
+    <button id="importBtn">Import Backup</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json">
+</div>
+
+<div class="rest-bar" id="restBar">
+  <div>
+    <div class="label">Rest</div>
+    <div class="time num" id="restTime">60</div>
+  </div>
+  <button id="restSkip">Skip</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PLATE_SET = [10, 5, 2.5, 1.25, 0.5];
+
+const PLANS = {
+  "3x20": {
+    label: "3 Day",
+    desc: "20 min sessions, full body each day",
+    minutes: 20,
+    days: [
+      { name:"Day 1", exercises:[
+        {name:"Goblet Squat", target:"3 x 12"},
+        {name:"DB Bench Press", target:"3 x 10"},
+        {name:"Bent-Over DB Row", target:"3 x 10"},
+        {name:"DB Shoulder Press", target:"2 x 12"},
+      ]},
+      { name:"Day 2", exercises:[
+        {name:"DB Romanian Deadlift", target:"3 x 12"},
+        {name:"Incline DB Press", target:"3 x 10"},
+        {name:"DB Renegade Row", target:"3 x 10"},
+        {name:"DB Lunge (per leg)", target:"2 x 12"},
+      ]},
+      { name:"Day 3", exercises:[
+        {name:"DB Step-Up (per leg)", target:"3 x 12"},
+        {name:"Flat DB Flye", target:"3 x 12"},
+        {name:"One-Arm DB Row", target:"3 x 10"},
+        {name:"DB Lateral Raise", target:"2 x 15"},
+      ]},
+    ]
+  },
+  "4x30": {
+    label: "4 Day",
+    desc: "30 min sessions, upper/lower split",
+    minutes: 30,
+    days: [
+      { name:"Upper A", exercises:[
+        {name:"DB Bench Press", target:"4 x 10"},
+        {name:"Bent-Over DB Row", target:"4 x 10"},
+        {name:"Incline DB Press", target:"3 x 10"},
+        {name:"One-Arm DB Row", target:"3 x 10"},
+        {name:"DB Shoulder Press", target:"3 x 12"},
+      ]},
+      { name:"Lower A", exercises:[
+        {name:"Goblet Squat", target:"4 x 12"},
+        {name:"DB Romanian Deadlift", target:"4 x 10"},
+        {name:"DB Walking Lunge (per leg)", target:"3 x 12"},
+        {name:"DB Step-Up (per leg)", target:"3 x 12"},
+        {name:"DB Calf Raise", target:"3 x 15"},
+      ]},
+      { name:"Upper B", exercises:[
+        {name:"Flat DB Flye", target:"3 x 12"},
+        {name:"DB Pullover", target:"3 x 12"},
+        {name:"DB Renegade Row", target:"3 x 10"},
+        {name:"DB Lateral Raise", target:"3 x 15"},
+        {name:"DB Rear Delt Flye", target:"3 x 15"},
+      ]},
+      { name:"Lower B / Full", exercises:[
+        {name:"Goblet Squat", target:"3 x 15"},
+        {name:"DB Bench Press", target:"3 x 12"},
+        {name:"Bent-Over DB Row", target:"3 x 12"},
+        {name:"DB Bicep Curl", target:"3 x 12"},
+        {name:"DB Overhead Tricep Extension", target:"3 x 12"},
+      ]},
+    ]
+  },
+  "5x45": {
+    label: "5 Day",
+    desc: "45 min sessions, push/pull/legs split",
+    minutes: 45,
+    days: [
+      { name:"Push", exercises:[
+        {name:"DB Bench Press", target:"4 x 10"},
+        {name:"Incline DB Press", target:"4 x 10"},
+        {name:"DB Shoulder Press", target:"3 x 12"},
+        {name:"Flat DB Flye", target:"3 x 12"},
+        {name:"DB Overhead Tricep Extension", target:"3 x 12"},
+      ]},
+      { name:"Pull", exercises:[
+        {name:"Bent-Over DB Row", target:"4 x 10"},
+        {name:"One-Arm DB Row", target:"4 x 10"},
+        {name:"DB Renegade Row", target:"3 x 10"},
+        {name:"DB Rear Delt Flye", target:"3 x 15"},
+        {name:"DB Bicep Curl", target:"3 x 12"},
+      ]},
+      { name:"Legs", exercises:[
+        {name:"Goblet Squat", target:"4 x 12"},
+        {name:"DB Romanian Deadlift", target:"4 x 10"},
+        {name:"DB Walking Lunge (per leg)", target:"3 x 12"},
+        {name:"DB Step-Up (per leg)", target:"3 x 12"},
+        {name:"DB Calf Raise", target:"3 x 20"},
+      ]},
+      { name:"Upper Accessory", exercises:[
+        {name:"Incline DB Press", target:"3 x 12"},
+        {name:"Bent-Over DB Row", target:"3 x 12"},
+        {name:"DB Lateral Raise", target:"3 x 15"},
+        {name:"DB Bicep Curl", target:"3 x 12"},
+        {name:"DB Tricep Kickback", target:"3 x 12"},
+      ]},
+      { name:"Full Body", exercises:[
+        {name:"Goblet Squat", target:"3 x 15"},
+        {name:"DB Bench Press", target:"3 x 15"},
+        {name:"DB Renegade Row", target:"3 x 10"},
+        {name:"DB Thruster", target:"3 x 12"},
+        {name:"Plank-To-Row", target:"3 x 10"},
+      ]},
+    ]
+  }
+};
+
+const STORE_KEY = "ironPlanData_v2";
+let state = loadState();
+let activeDay = state.lastDay || 0;
+let currentView = 'log';
+let volumeChartInstance = null;
+let e1rmChartInstance = null;
+let bwChartInstance = null;
+let restInterval = null;
+
+function defaultState(){
+  return {
+    planKey: "3x20",
+    sessions: [],
+    bests: {},
+    lastDay: 0,
+    bodyweights: [],
+    photos: [],
+    settings: { theme:'dark', restSeconds:60, weeklyGoal:0, handleWeight:2.5 }
+  };
+}
+
+function loadState(){
+  const base = defaultState();
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      const merged = Object.assign(base, parsed);
+      merged.settings = Object.assign(base.settings, parsed.settings || {});
+      merged.sessions = (parsed.sessions || []).map(migrateSession);
+      return merged;
+    }
+  }catch(e){}
+  return base;
+}
+function migrateSession(s){
+  const lifts = {};
+  Object.entries(s.lifts || {}).forEach(([name, val])=>{
+    if(Array.isArray(val)) lifts[name] = { sets: val, note: '' };
+    else lifts[name] = { sets: val.sets || [], note: val.note || '' };
+  });
+  return Object.assign({}, s, { lifts });
+}
+function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+function currentPlan(){ return PLANS[state.planKey]; }
+
+function epley(weight, reps){
+  if(!weight || !reps) return 0;
+  return Math.round(weight * (1 + reps/30));
+}
+function sessionVolume(record){
+  let total = 0;
+  Object.values(record.lifts).forEach(l => l.sets.forEach(s => total += s.w * s.r));
+  return Math.round(total);
+}
+function bestE1rmInSession(record, exName){
+  const lift = record.lifts[exName];
+  if(!lift) return null;
+  let best = 0;
+  lift.sets.forEach(s => best = Math.max(best, epley(s.w, s.r)));
+  return best;
+}
+function lastVsPrevDelta(exName){
+  const relevant = state.sessions.filter(s => s.lifts[exName]);
+  if(relevant.length < 2) return '';
+  const latest = bestE1rmInSession(relevant[0], exName);
+  const prev = bestE1rmInSession(relevant[1], exName);
+  if(latest === prev) return `<span class="delta flat">FLAT</span>`;
+  const diff = latest - prev;
+  const cls = diff > 0 ? 'up' : 'down';
+  const sign = diff > 0 ? '+' : '';
+  return `<span class="delta ${cls}">${sign}${diff} vs last</span>`;
+}
+
+function isoWeekKey(dateStr){
+  const d = new Date(dateStr);
+  const target = new Date(d.valueOf());
+  const dayNr = (d.getDay() + 6) % 7;
+  target.setDate(target.getDate() - dayNr + 3);
+  const firstThursday = new Date(target.getFullYear(), 0, 4);
+  const week = 1 + Math.round(((target - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
+  return `${target.getFullYear()}-W${week}`;
+}
+function weeklyVolumes(){
+  const map = {};
+  state.sessions.forEach(s => {
+    const key = isoWeekKey(s.date);
+    map[key] = (map[key] || 0) + (s.volume || sessionVolume(s));
+  });
+  return map;
+}
+function checkDeload(){
+  const map = weeklyVolumes();
+  const keys = Object.keys(map).sort();
+  if(keys.length < 4) return null;
+  const last4 = keys.slice(-4).map(k => map[k]);
+  let increasing = true;
+  for(let i=1;i<last4.length;i++){ if(last4[i] <= last4[i-1]) increasing = false; }
+  return increasing ? last4 : null;
+}
+
+function platesForWeight(targetTotal, handleWeight){
+  let perSide = (targetTotal - handleWeight) / 2;
+  if(perSide <= 0) return { perSide:0, combo:[] };
+  const combo = [];
+  let remaining = perSide;
+  PLATE_SET.forEach(p => {
+    while(remaining >= p - 0.001){ combo.push(p); remaining -= p; }
+  });
+  return { perSide, combo };
+}
+
+function renderTabs(){
+  const el = document.getElementById('daytabs');
+  el.innerHTML = '';
+  currentPlan().days.forEach((d, i)=>{
+    const tab = document.createElement('div');
+    tab.className = 'daytab' + (i===activeDay ? ' active':'');
+    tab.textContent = d.name;
+    tab.onclick = ()=>{ activeDay = i; state.lastDay = i; saveState(); render(); };
+    el.appendChild(tab);
+  });
+}
+
+function renderDay(){
+  const day = currentPlan().days[activeDay];
+  const card = document.getElementById('dayCard');
+  card.innerHTML = '';
+
+  day.exercises.forEach((ex, exIdx)=>{
+    const setCount = parseInt(ex.target.split('x')[0].trim());
+    const wrap = document.createElement('div');
+    wrap.className = 'exercise';
+    const best = state.bests[ex.name];
+    const trend = lastVsPrevDelta(ex.name);
+    wrap.innerHTML = `
+      <div class="ex-head">
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-target">${ex.target}</div>
+      </div>
+      ${best ? `<div class="best">BEST E1RM ${best.e1rm}, ${best.weight}x${best.reps}${trend}</div>` : ''}
+      <div class="sets" data-ex="${exIdx}"></div>
+      <textarea class="note-field" placeholder="Notes, form cues, how it felt" data-note="${exIdx}"></textarea>
+      <div class="row-tools">
+        <button class="plate-btn" data-idx="${exIdx}">Plate Calculator</button>
+      </div>
+      <div class="plate-calc" data-plate="${exIdx}">
+        <input type="number" placeholder="Target weight per dumbbell, kg" class="plate-target">
+        <div class="plate-result"></div>
+      </div>
+    `;
+    const setsEl = wrap.querySelector('.sets');
+    for(let s=0; s<setCount; s++){
+      const row = document.createElement('div');
+      row.className = 'set-row';
+      row.innerHTML = `
+        <div class="set-tag">S${s+1}</div>
+        <input type="number" inputmode="decimal" placeholder="kg" class="wIn">
+        <span class="x">x</span>
+        <input type="number" inputmode="numeric" placeholder="reps" class="rIn">
+        <div class="check">&check;</div>
+      `;
+      const check = row.querySelector('.check');
+      check.onclick = ()=>{
+        check.classList.toggle('on');
+        if(check.classList.contains('on')) startRestTimer();
+      };
+      setsEl.appendChild(row);
+    }
+    card.appendChild(wrap);
+  });
+
+  card.querySelectorAll('.plate-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      const calc = card.querySelector(`.plate-calc[data-plate="${btn.dataset.idx}"]`);
+      calc.classList.toggle('show');
+    };
+  });
+  card.querySelectorAll('.plate-target').forEach(input=>{
+    input.oninput = ()=>{
+      const val = parseFloat(input.value);
+      const resultEl = input.parentElement.querySelector('.plate-result');
+      if(!val){ resultEl.textContent = ''; return; }
+      const handle = state.settings.handleWeight || 0;
+      const { perSide, combo } = platesForWeight(val, handle);
+      if(combo.length === 0){ resultEl.textContent = 'Below handle weight'; return; }
+      resultEl.textContent = `${perSide.toFixed(2)}kg per side: ${combo.join(' + ')}`;
+    };
+  });
+
+  const finishBtn = document.createElement('button');
+  finishBtn.className = 'finish';
+  finishBtn.textContent = 'Log Session';
+  finishBtn.onclick = logSession;
+  card.appendChild(finishBtn);
+}
+
+function logSession(){
+  const day = currentPlan().days[activeDay];
+  const card = document.getElementById('dayCard');
+  const exBlocks = card.querySelectorAll('.exercise');
+  const record = { date: new Date().toISOString(), day: day.name, plan: state.planKey, lifts:{} };
+  let anyLogged = false;
+  const prs = [];
+
+  exBlocks.forEach((block, i)=>{
+    const exName = day.exercises[i].name;
+    const rows = block.querySelectorAll('.set-row');
+    const note = block.querySelector('.note-field').value.trim();
+    const sets = [];
+    let bestE1 = 0, bestW = 0, bestR = 0;
+    rows.forEach(row=>{
+      const w = parseFloat(row.querySelector('.wIn').value);
+      const r = parseFloat(row.querySelector('.rIn').value);
+      if(w && r){
+        sets.push({w,r});
+        anyLogged = true;
+        const e1 = epley(w,r);
+        if(e1 > bestE1){ bestE1 = e1; bestW = w; bestR = r; }
+      }
+    });
+    if(sets.length){
+      record.lifts[exName] = { sets, note };
+      const prev = state.bests[exName];
+      if(!prev || bestE1 > prev.e1rm){
+        state.bests[exName] = { e1rm: bestE1, weight: bestW, reps: bestR };
+        if(prev) prs.push(exName);
+      }
+    }
+  });
+
+  if(!anyLogged){ showToast('Log at least one set first'); return; }
+
+  record.volume = sessionVolume(record);
+  state.sessions.unshift(record);
+  updateStreak();
+  saveState();
+  render();
+
+  if(prs.length){
+    showPrBanner(prs);
+  } else {
+    showToast('Session logged');
+  }
+}
+
+function showPrBanner(prs){
+  const el = document.getElementById('prBanner');
+  el.innerHTML = `<div class="banner pr"><strong>New PR:</strong> ${prs.join(', ')}</div>`;
+  setTimeout(()=>{ el.innerHTML = ''; }, 6000);
+}
+
+function updateStreak(){
+  if(state.sessions.length === 0){ state.streak = 0; return; }
+  const days = [...new Set(state.sessions.map(s => s.date.slice(0,10)))].sort().reverse();
+  let streak = 1;
+  for(let i=0; i<days.length-1; i++){
+    const diff = (new Date(days[i]) - new Date(days[i+1])) / 86400000;
+    if(diff <= 3) streak++; else break;
+  }
+  state.streak = streak;
+}
+
+function renderStats(){
+  document.getElementById('streakVal').textContent = state.streak || 0;
+  document.getElementById('totalVal').textContent = state.sessions.length;
+  document.getElementById('planTitle').textContent = `Iron // ${currentPlan().label}`;
+  document.getElementById('planSub').textContent = `${currentPlan().minutes} min sessions, dumbbells + bench`;
+}
+
+function renderHistory(){
+  const el = document.getElementById('histList');
+  el.innerHTML = '';
+  if(state.sessions.length === 0){
+    el.innerHTML = '<div class="hist-row"><span>No sessions yet, log your first workout above.</span></div>';
+    return;
+  }
+  state.sessions.slice(0,8).forEach(s=>{
+    const liftCount = Object.keys(s.lifts).length;
+    const vol = s.volume || sessionVolume(s);
+    const row = document.createElement('div');
+    row.className = 'hist-row';
+    const d = new Date(s.date);
+    row.innerHTML = `<span>${s.day}, ${liftCount} lifts, ${vol}kg volume</span><span class="d">${d.toLocaleDateString()}</span>`;
+    el.appendChild(row);
+  });
+}
+
+function render(){
+  activeDay = Math.min(activeDay, currentPlan().days.length - 1);
+  renderTabs();
+  renderDay();
+  renderStats();
+  renderHistory();
+}
+
+document.querySelectorAll('.viewtab').forEach(tab=>{
+  tab.onclick = ()=> switchView(tab.dataset.view);
+});
+function switchView(view){
+  currentView = view;
+  document.querySelectorAll('.viewtab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.getElementById('logView').style.display = view==='log' ? 'block' : 'none';
+  document.getElementById('progressView').style.display = view==='progress' ? 'block' : 'none';
+  document.getElementById('settingsView').style.display = view==='settings' ? 'block' : 'none';
+  if(view === 'progress') renderProgress();
+  if(view === 'settings') renderSettings();
+}
+
+function chartTheme(){
+  const light = document.body.classList.contains('light');
+  return {
+    grid: light ? '#d8d5cc' : '#33373f',
+    text: light ? '#6b6d72' : '#8b8d93',
+    line: light ? '#d9540d' : '#ff6b1a',
+    fill: light ? 'rgba(217,84,13,0.12)' : 'rgba(255,107,26,0.12)'
+  };
+}
+
+function renderProgress(){
+  renderDeloadBanner();
+  renderProgressStats();
+  renderGoalBar();
+  renderVolumeChart();
+  populateExSelect();
+  renderE1rmChart();
+  renderBwChart();
+  renderPhotos();
+}
+
+function renderDeloadBanner(){
+  const el = document.getElementById('deloadBanner');
+  const trend = checkDeload();
+  if(trend){
+    el.innerHTML = `<div class="banner"><strong>Deload suggested:</strong> weekly volume has climbed 4 weeks straight (${trend.map(v=>Math.round(v)).join(' to ')}kg). Consider a lighter week.</div>`;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function renderProgressStats(){
+  const el = document.getElementById('progressStats');
+  const totalSessions = state.sessions.length;
+  const totalVolume = state.sessions.reduce((sum,s)=> sum + (s.volume || sessionVolume(s)), 0);
+  const avgVolume = totalSessions ? Math.round(totalVolume / totalSessions) : 0;
+  el.innerHTML = `
+    <div><div class="v num">${totalSessions}</div><div class="l">Sessions</div></div>
+    <div><div class="v num">${totalVolume}</div><div class="l">Total kg</div></div>
+    <div><div class="v num">${avgVolume}</div><div class="l">Avg kg/session</div></div>
+  `;
+}
+
+function renderGoalBar(){
+  const goal = state.settings.weeklyGoal || 0;
+  const map = weeklyVolumes();
+  const keys = Object.keys(map).sort();
+  const thisWeek = keys.length ? map[keys[keys.length-1]] : 0;
+  const pct = goal > 0 ? Math.min(100, Math.round((thisWeek / goal) * 100)) : 0;
+  document.getElementById('goalFill').style.width = pct + '%';
+  document.getElementById('goalLabel').textContent = goal > 0
+    ? `${Math.round(thisWeek)} / ${goal} kg this week (${pct}%)`
+    : 'Set a weekly goal in Settings to track this.';
+}
+
+function renderVolumeChart(){
+  const ordered = [...state.sessions].reverse();
+  const labels = ordered.map(s => new Date(s.date).toLocaleDateString(undefined,{month:'short', day:'numeric'}));
+  const data = ordered.map(s => s.volume || sessionVolume(s));
+  drawLineChart('volumeChart', labels, data, 'volumeChartInstance');
+}
+
+function populateExSelect(){
+  const sel = document.getElementById('exSelect');
+  const prevValue = sel.value;
+  const allNames = [];
+  Object.values(PLANS).forEach(p => p.days.forEach(d => d.exercises.forEach(e => {
+    if(!allNames.includes(e.name)) allNames.push(e.name);
+  })));
+  sel.innerHTML = allNames.map(n => `<option value="${n}">${n}</option>`).join('');
+  if(allNames.includes(prevValue)) sel.value = prevValue;
+  sel.onchange = renderE1rmChart;
+}
+
+function renderE1rmChart(){
+  const exName = document.getElementById('exSelect').value;
+  const relevant = [...state.sessions].filter(s => s.lifts[exName]).reverse();
+  const labels = relevant.map(s => new Date(s.date).toLocaleDateString(undefined,{month:'short', day:'numeric'}));
+  const data = relevant.map(s => bestE1rmInSession(s, exName));
+  drawLineChart('e1rmChart', labels, data, 'e1rmChartInstance');
+}
+
+function renderBwChart(){
+  const ordered = [...state.bodyweights].sort((a,b)=> new Date(a.date) - new Date(b.date));
+  const labels = ordered.map(b => new Date(b.date).toLocaleDateString(undefined,{month:'short', day:'numeric'}));
+  const data = ordered.map(b => b.kg);
+  drawLineChart('bwChart', labels, data, 'bwChartInstance');
+}
+
+function drawLineChart(canvasId, labels, data, instanceVarName){
+  const theme = chartTheme();
+  const ctx = document.getElementById(canvasId);
+  if(window[instanceVarName]) window[instanceVarName].destroy();
+  if(typeof Chart === 'undefined' || data.length === 0){
+    ctx.getContext('2d').clearRect(0,0,ctx.width, ctx.height);
+    return;
+  }
+  window[instanceVarName] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{
+      data, borderColor: theme.line, backgroundColor: theme.fill,
+      fill:true, tension:0.3, pointRadius:3, pointBackgroundColor: theme.line
+    }]},
+    options: {
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color: theme.text, font:{family:'JetBrains Mono', size:10} }, grid:{ color: theme.grid } },
+        y:{ ticks:{ color: theme.text, font:{family:'JetBrains Mono', size:10} }, grid:{ color: theme.grid } }
+      }
+    }
+  });
+  if(instanceVarName === 'volumeChartInstance') volumeChartInstance = window[instanceVarName];
+  if(instanceVarName === 'e1rmChartInstance') e1rmChartInstance = window[instanceVarName];
+  if(instanceVarName === 'bwChartInstance') bwChartInstance = window[instanceVarName];
+}
+
+document.getElementById('bwAdd').onclick = ()=>{
+  const val = parseFloat(document.getElementById('bwInput').value);
+  if(!val){ showToast('Enter a weight first'); return; }
+  state.bodyweights.push({ date: new Date().toISOString(), kg: val });
+  saveState();
+  document.getElementById('bwInput').value = '';
+  renderBwChart();
+  showToast('Bodyweight logged');
+};
+
+function renderPhotos(){
+  const el = document.getElementById('photoRow');
+  el.innerHTML = '';
+  [...state.photos].reverse().forEach(p=>{
+    const div = document.createElement('div');
+    div.className = 'photo-thumb';
+    const d = new Date(p.date);
+    div.innerHTML = `<img src="${p.dataUrl}"><div class="d">${d.toLocaleDateString()}</div>`;
+    div.querySelector('img').onclick = ()=> window.open(p.dataUrl, '_blank');
+    el.appendChild(div);
+  });
+}
+
+document.getElementById('photoAddBtn').onclick = ()=> document.getElementById('photoInput').click();
+document.getElementById('photoInput').onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    img.onload = ()=>{
+      const maxW = 480;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+      state.photos.push({ date: new Date().toISOString(), dataUrl });
+      try{ saveState(); renderPhotos(); showToast('Photo added'); }
+      catch(err){ state.photos.pop(); showToast('Storage full, could not save photo'); }
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+function renderSettings(){
+  const el = document.getElementById('planOptions');
+  el.innerHTML = '';
+  Object.entries(PLANS).forEach(([key, plan])=>{
+    const div = document.createElement('div');
+    div.className = 'plan-option' + (key === state.planKey ? ' active' : '');
+    div.innerHTML = `<div class="pname">${plan.label}, ${plan.minutes} min</div><div class="pdesc">${plan.desc}</div>`;
+    div.onclick = ()=>{
+      state.planKey = key;
+      state.lastDay = 0;
+      activeDay = 0;
+      saveState();
+      renderSettings();
+      showToast(`Switched to ${plan.label} plan`);
+    };
+    el.appendChild(div);
+  });
+
+  document.getElementById('restInput').value = state.settings.restSeconds;
+  document.getElementById('goalInput').value = state.settings.weeklyGoal;
+  document.getElementById('handleInput').value = state.settings.handleWeight;
+
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.classList.toggle('on', state.settings.theme === 'light');
+}
+
+document.getElementById('themeToggle').onclick = ()=>{
+  const isLight = state.settings.theme !== 'light';
+  state.settings.theme = isLight ? 'light' : 'dark';
+  document.body.classList.toggle('light', isLight);
+  document.getElementById('themeToggle').classList.toggle('on', isLight);
+  saveState();
+  if(currentView === 'progress') renderProgress();
+};
+document.getElementById('restInput').onchange = (e)=>{
+  state.settings.restSeconds = parseInt(e.target.value) || 60;
+  saveState();
+};
+document.getElementById('goalInput').onchange = (e)=>{
+  state.settings.weeklyGoal = parseFloat(e.target.value) || 0;
+  saveState();
+};
+document.getElementById('handleInput').onchange = (e)=>{
+  state.settings.handleWeight = parseFloat(e.target.value) || 0;
+  saveState();
+};
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 1800);
+}
+
+function beep(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 880;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.4);
+  }catch(e){}
+}
+
+function startRestTimer(){
+  clearInterval(restInterval);
+  let remaining = state.settings.restSeconds || 60;
+  const bar = document.getElementById('restBar');
+  const timeEl = document.getElementById('restTime');
+  bar.classList.add('show');
+  timeEl.textContent = remaining;
+  restInterval = setInterval(()=>{
+    remaining--;
+    timeEl.textContent = remaining;
+    if(remaining <= 0){
+      clearInterval(restInterval);
+      bar.classList.remove('show');
+      beep();
+      if(navigator.vibrate) navigator.vibrate(300);
+    }
+  }, 1000);
+}
+document.getElementById('restSkip').onclick = ()=>{
+  clearInterval(restInterval);
+  document.getElementById('restBar').classList.remove('show');
+};
+
+document.getElementById('exportBtn').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `iron-plan-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+document.getElementById('importBtn').onclick = ()=> document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      state = Object.assign(defaultState(), data);
+      state.settings = Object.assign(defaultState().settings, data.settings || {});
+      state.sessions = (data.sessions || []).map(migrateSession);
+      document.body.classList.toggle('light', state.settings.theme === 'light');
+      saveState();
+      render();
+      showToast('Backup restored');
+    }catch(err){ showToast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+};
+
+if(state.settings.theme === 'light') document.body.classList.add('light');
+updateStreak();
+render();
+</script>
+</body>
+</html>
